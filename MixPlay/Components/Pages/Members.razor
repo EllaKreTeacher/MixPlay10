@@ -1,0 +1,18 @@
+@page "/members"
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* A page only logged-in users can see (the recipe for every protected page) *@
+
+<h3>Members only</h3>
+<p>Hello @Session.GetUserName(), only logged-in users see this page.</p>
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn())
+        {
+            Navigation.NavigateTo("/login");
+        }
+    }
+}

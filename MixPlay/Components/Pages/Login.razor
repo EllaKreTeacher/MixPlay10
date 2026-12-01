@@ -1,0 +1,34 @@
+@page "/login"
+@inject UserService Service
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Login page. On success the user is saved in UserSession and goes to the home page *@
+
+<h3>Login</h3>
+
+<p><input @bind="userName" placeholder="User name" /></p>
+<p><input type="password" @bind="password" placeholder="Password" /></p>
+<button @onclick="LogIn">Login</button>
+<p class="text-danger">@message</p>
+<p>No account yet? <a href="register">Register</a></p>
+
+@code {
+    private string userName = "";
+    private string password = "";
+    private string message = "";
+
+    private void LogIn()
+    {
+        User? user = Service.Login(userName, password);
+        if (user == null)
+        {
+            message = "Wrong user name or password";
+        }
+        else
+        {
+            Session.LogIn(user);
+            Navigation.NavigateTo("/");
+        }
+    }
+}

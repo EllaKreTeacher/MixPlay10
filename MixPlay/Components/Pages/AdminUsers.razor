@@ -1,0 +1,129 @@
+@page "/admin/users"
+@inject UserService Service
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Admin page: all users, edit email and admin role, delete with a confirm. Admins only *@
+
+<h3>Manage users</h3>
+
+<table class="table">
+    <tr><th>Id</th><th>User name</th><th>Email</th><th>Admin</th><th></th></tr>
+    @foreach (User user in users)
+    {
+        <UserRow User="user" OnEdit="StartEdit" OnDelete="AskDelete" />
+    }
+</table>
+
+@if (editing != null)
+{
+    <div class="border rounded p-3 mb-3">
+        <h5>Edit @editing.GetUserName()</h5>
+        <p><input @bind="editEmail" placeholder="Email" /></p>
+        <p><label><input type="checkbox" @bind="editIsAdmin" /> Admin</label></p>
+        <button class="btn btn-primary" @onclick="SaveEdit">Save</button>
+        <button class="btn btn-secondary" @onclick="CancelEdit">Cancel</button>
+    </div>
+}
+
+@if (toDelete != null)
+{
+    <div class="alert alert-warning">
+        Delete @toDelete.GetUserName()?
+        <button class="btn btn-danger btn-sm" @onclick="ConfirmDelete">Yes, delete</button>
+        <button class="btn btn-secondary btn-sm" @onclick="CancelDelete">No</button>
+    </div>
+}
+
+<p>@message</p>
+
+@code {
+    private List<User> users = new List<User>();
+    private User? editing;
+    private string editEmail = "";
+    private bool editIsAdmin;
+    private User? toDelete;
+    private string message = "";
+
+    protected override void OnInitialized()
+    {
+        if (!Session.IsAdmin())
+        {
+            Navigation.NavigateTo("/login");
+        }
+        else
+        {
+            users = Service.GetUsers();
+        }
+    }
+
+    private void StartEdit(User user)
+    {
+        editing = user;
+        editEmail = user.GetEmail();
+        editIsAdmin = user.GetIsAdmin();
+        toDelete = null;
+        message = "";
+    }
+
+    private void CancelEdit()
+    {
+        editing = null;
+    }
+
+    private void SaveEdit()
+    {
+        if (editing == null)
+        {
+            return;
+        }
+        message = UserValidator.CheckEmail(editEmail);
+        if (message == "" && editEmail != editing.GetEmail() && Service.EmailExists(editEmail))
+        {
+            message = "This email is already registered";
+        }
+        if (message == "" && editing.GetId() == Session.GetUserId() && !editIsAdmin)
+        {
+            message = "You cannot remove your own admin role";
+        }
+        if (message == "")
+        {
+            editing.SetEmail(editEmail);
+            editing.SetIsAdmin(editIsAdmin);
+            Service.UpdateUser(editing);
+            message = "Saved: " + editing.GetUserName();
+            editing = null;
+            users = Service.GetUsers();
+        }
+    }
+
+    private void AskDelete(User user)
+    {
+        if (user.GetId() == Session.GetUserId())
+        {
+            message = "You cannot delete yourself";
+        }
+        else
+        {
+            toDelete = user;
+            editing = null;
+            message = "";
+        }
+    }
+
+    private void CancelDelete()
+    {
+        toDelete = null;
+    }
+
+    private void ConfirmDelete()
+    {
+        if (toDelete != null)
+        {
+            Service.DeleteUser(toDelete.GetId());
+            message = "Deleted: " + toDelete.GetUserName();
+            toDelete = null;
+            users = Service.GetUsers();
+        }
+    }
+}

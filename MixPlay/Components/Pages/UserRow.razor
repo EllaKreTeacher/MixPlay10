@@ -1,0 +1,40 @@
+
+@* One row in the admin table. Tells the page which user was clicked (no lambda needed) *@
+<tr>
+    <td>@User.GetId()</td>
+    <td>@User.GetUserName()</td>
+    <td>@User.GetEmail()</td>
+    <td>@GetAdminText()</td>
+    <td>
+        <button class="btn btn-sm btn-outline-primary" @onclick="Edit">Edit</button>
+        <button class="btn btn-sm btn-outline-danger" @onclick="Delete">Delete</button>
+    </td>
+</tr>
+
+@code {
+    [Parameter] public User User { get; set; } = new User("", "", "", false);
+    [Parameter] public EventCallback<User> OnEdit { get; set; }
+    [Parameter] public EventCallback<User> OnDelete { get; set; }
+
+    private async Task Edit()
+    {
+        await OnEdit.InvokeAsync(User);
+    }
+
+    private async Task Delete()
+    {
+        await OnDelete.InvokeAsync(User);
+    }
+
+    private string GetAdminText()
+    {
+        if (User.GetIsAdmin())
+        {
+            return "Yes";
+        }
+        else
+        {
+            return "No";
+        }
+    }
+}

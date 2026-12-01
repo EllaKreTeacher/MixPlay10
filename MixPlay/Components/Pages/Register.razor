@@ -1,0 +1,55 @@
+@page "/register"
+@inject UserService Service
+@inject UserSession Session
+@inject NavigationManager Navigation
+
+@* Registration: every field is validated, and the user name and email must be free *@
+
+<h3>Register</h3>
+
+<p><input @bind="userName" placeholder="User name" /></p>
+<p><input @bind="email" placeholder="Email" /></p>
+<p><input type="password" @bind="password" placeholder="Password" /></p>
+<p><input type="password" @bind="confirm" placeholder="Password again" /></p>
+<button @onclick="RegisterUser">Register</button>
+<p class="text-danger">@message</p>
+
+@code {
+    private string userName = "";
+    private string email = "";
+    private string password = "";
+    private string confirm = "";
+    private string message = "";
+
+    private void RegisterUser()
+    {
+        message = UserValidator.CheckUserName(userName);
+        if (message == "")
+        {
+            message = UserValidator.CheckEmail(email);
+        }
+        if (message == "")
+        {
+            message = UserValidator.CheckPassword(password);
+        }
+        if (message == "" && password != confirm)
+        {
+            message = "The two passwords are not the same";
+        }
+        if (message == "" && Service.UserNameExists(userName))
+        {
+            message = "This user name is taken";
+        }
+        if (message == "" && Service.EmailExists(email))
+        {
+            message = "This email is already registered";
+        }
+        if (message == "")
+        {
+            User user = new User(userName, email, password, false);
+            Service.AddUser(user);
+            Session.LogIn(user);
+            Navigation.NavigateTo("/");
+        }
+    }
+}

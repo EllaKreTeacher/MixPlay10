@@ -1,0 +1,50 @@
+@page "/catalog"
+@inject SongService Service
+
+@* The song catalog: a card for every song, with search. Open to everyone *@
+
+<PageTitle>Catalog</PageTitle>
+
+<h3>Song catalog</h3>
+
+<div class="input-group mb-4" style="max-width: 400px">
+    <input class="form-control" @bind="search" placeholder="Title or artist" />
+    <button class="btn btn-primary" @onclick="Search">Search</button>
+</div>
+
+<div class="row">
+    @foreach (Song song in songs)
+    {
+        <div class="col-sm-6 col-lg-3 mb-4">
+            <div class="card h-100 shadow-sm">
+                <img src="images/@song.GetCover()" class="card-img-top" alt="@song.GetTitle()" />
+                <div class="card-body">
+                    <h5 class="card-title">@song.GetTitle()</h5>
+                    <p class="card-text text-muted">@song.GetArtist() · @song.GetDurationText()</p>
+                    <a href="song/@song.GetId()" class="btn btn-outline-primary btn-sm">Details</a>
+                    <span class="ms-2">❤ @song.GetLikes()</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (songs.Count == 0)
+{
+    <p>No songs found.</p>
+}
+
+@code {
+    private List<Song> songs = new List<Song>();
+    private string search = "";
+
+    protected override void OnInitialized()
+    {
+        songs = Service.GetSongs("");
+    }
+
+    private void Search()
+    {
+        songs = Service.GetSongs(search.Trim());
+    }
+}
